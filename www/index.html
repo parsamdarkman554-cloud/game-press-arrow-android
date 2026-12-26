@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101326"><title>GAME PRESS ARROW</title>
@@ -37,7 +37,10 @@
 </section>
 </main>
 <div class="modalbg" id="modalbg" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modalhead"><h2 id="modalTitle">تنظیمات</h2><button class="close" onclick="closeModal()">×</button></div><div id="modalBody"></div></div></div><div class="toast" id="toast"></div>
+<script src="capacitor.js"></script>
 <script>
+const TapsellRewarded=window.Capacitor?.registerPlugin?Capacitor.registerPlugin('TapsellRewarded'):null;
+let tapsellBusy=false;
 const $=id=>document.getElementById(id);const saveKey='gpArrowSaveV1';let data={coins:500,level:1,unlocked:1,theme:'default',arrowSkin:0,sound:true,volume:65,soundPack:'arcade',speed:1,ownedThemes:['default'],ownedSkins:[0]};try{data={...data,...JSON.parse(localStorage.getItem(saveKey)||'{}')}}catch(e){}if(!data.playerId)data.playerId='GP-'+Array.from(crypto.getRandomValues(new Uint8Array(5))).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();let stage=[],hearts=3,remaining=0,activeLevel=1,audioCtx=null,lastReward=0,masterGain=null,musicTimer=null,musicStep=0;
 const colors=['#171b34','#171b34','#171b34','#ff8eae','#91e6a9','#ff9c6e'];
 const skins=[
@@ -383,8 +386,35 @@ function chooseBotDifficulty(index){
  $('multiStatus').textContent='سطح انتخاب‌شده: '+['آسان','متوسط','سخت','خیلی سخت','افسانه‌ای'][index]+' | جایزه/جریمه: '+amount.toLocaleString('fa-IR')+' سکه';
  searchOnlineThenBot();
 }
+async function watchTapsellReward(){
+ if(tapsellBusy)return;
+ if(!TapsellRewarded||!window.Capacitor?.isNativePlatform?.()){
+  toast('تبلیغ فقط در نسخه اندروید قابل اجراست.');
+  return;
+ }
+ tapsellBusy=true;
+ toast('در حال دریافت تبلیغ...');
+ try{
+  const ad=await TapsellRewarded.requestAd({zoneId:'6b2fb7c44008d92cd0c29e9d'});
+  if(!ad||!ad.adId)throw new Error('تبلیغی دریافت نشد');
+  const result=await TapsellRewarded.showAd({adId:ad.adId});
+  if(result&&result.rewarded===true){
+   data.coins+=100;
+   persist();
+   openModal('coins');
+   toast('۱۰۰ سکه به حسابت اضافه شد!');
+  }else{
+   toast('تبلیغ کامل نشد؛ سکه‌ای دریافت نکردی.');
+  }
+ }catch(error){
+  console.error('Tapsell error:',error);
+  toast('تبلیغ فعلاً در دسترس نیست. دوباره تلاش کن.');
+ }finally{
+  tapsellBusy=false;
+ }
+}
 function openModal(type){let title='',html='';if(type==='settings'){title='تنظیمات';html=`<div class="row"><span>صدای بازی</span><button class="smallbtn ${data.sound?'active':''}" onclick="data.sound=!data.sound;persist();if(data.sound){startMusic()}else{stopMusic();updateAudioVolume()}openModal('settings')">${data.sound?'روشن':'خاموش'}</button></div><div class="row"><span>سبک موسیقی پس‌زمینه</span><select class="settingselect" onchange="data.soundPack=this.value;persist();startMusic();sound('preview')">${soundPacks.map(([id,name])=>`<option value="${id}" ${data.soundPack===id?'selected':''}>${name}</option>`).join('')}</select></div><div class="row"><span>میزان صدا　<b id="volLabel">${data.volume}%</b></span><input aria-label="میزان صدا" type="range" min="0" max="100" value="${data.volume}" oninput="data.volume=+this.value;$('volLabel').textContent=this.value+'%';persist();updateAudioVolume()" style="width:48%"></div><button class="smallbtn" style="width:100%;margin:8px 0 14px" onclick="startMusic();sound('preview')">▶ پخش موسیقی و صدای آزمایشی</button><button class="smallbtn" style="width:100%;margin:0 0 12px" onclick="stopMusic();toast('موسیقی متوقف شد')">■ توقف موسیقی</button><h3 style="margin:18px 0 8px">👤 حساب کاربری</h3><p class="muted">شناسه مخصوص این حساب روی همین دستگاه ساخته شده است. برای اتصال واقعی بین دستگاه‌ها باید حساب به سرور بازی متصل شود.</p><div class="account-id" id="accountIdText">${data.playerId}</div><button class="smallbtn" style="width:100%;margin:8px 0" onclick="copyPlayerId()">📋 کپی شناسه حساب</button><div class="row"><span>اتصال به دوست با شناسه</span></div><input id="friendIdInput" class="settingselect" placeholder="مثلاً GP-A1B2C3D4" style="width:100%;direction:ltr;text-align:center"><button class="smallbtn" style="width:100%;margin:8px 0 14px" onclick="connectFriend()">دعوت / اتصال به دوست</button><div class="row"><span>شناسه شما</span><b style="direction:ltr">${data.playerId}</b></div><div class="row"><span>سرعت حرکت فلش‌ها</span><select class="settingselect" onchange="data.speed=+this.value;persist()"><option value="0.7" ${data.speed==.7?'selected':''}>آرام</option><option value="1" ${data.speed==1?'selected':''}>معمولی</option><option value="1.4" ${data.speed==1.4?'selected':''}>سریع</option></select></div><p class="muted">موسیقی‌ها به‌صورت ملودی‌های بی‌کلام ساخته‌شده داخل بازی پخش می‌شوند و به فایل یا اینترنت نیاز ندارند. برای شروع پخش، دکمه پخش را بزن؛ با تغییر سبک، موسیقی همان سبک اجرا می‌شود.</p>`}
-if(type==='coins'){title='دریافت سکه';html=`<p class="muted">موجودی فعلی: 🪙 ${data.coins.toLocaleString('fa-IR')}</p><div class="row"><div>🎬 تماشای تبلیغ و دریافت ۱۰۰ سکه</div><button class="smallbtn" disabled>به‌زودی</button></div><div class="packs">${[10000,20000,30000,50000,70000,100000].map((n,i)=>`<div class="card">🪙<strong>${n.toLocaleString('fa-IR')} سکه</strong><div class="muted">${(n/10000*20000).toLocaleString('fa-IR')} تومان</div><button class="smallbtn" disabled>خرید غیرفعال</button></div>`).join('')}</div><p class="muted">تبلیغات و پرداخت پس از اتصال سرویس مربوطه فعال می‌شوند.</p>`}
+if(type==='coins'){title='دریافت سکه';html=`<p class="muted">موجودی فعلی: 🪙 ${data.coins.toLocaleString('fa-IR')}</p><div class="row"><div>🎬 تماشای تبلیغ و دریافت ۱۰۰ سکه</div><button class="smallbtn" onclick="watchTapsellReward()">تماشا و دریافت</button></div><div class="packs">${[10000,20000,30000,50000,70000,100000].map((n,i)=>`<div class="card">🪙<strong>${n.toLocaleString('fa-IR')} سکه</strong><div class="muted">${(n/10000*20000).toLocaleString('fa-IR')} تومان</div><button class="smallbtn" disabled>خرید غیرفعال</button></div>`).join('')}</div><p class="muted">تبلیغات و پرداخت پس از اتصال سرویس مربوطه فعال می‌شوند.</p>`}
 if(type==='shop'){title='منو و فروشگاه';html=`<p class="muted">مجموعه‌ای بزرگ از ظاهرهای قابل خرید و انتخاب. هر مورد را می‌توانی قبل از ادامه بازی انتخاب کنی.</p><h3>🌌 پس‌زمینه‌ها (${themes.length} مدل)</h3><div class="skins">${themes.map(([id,name,price])=>{const t=themeSpecs.find(x=>(x[0]==='default'?'default':'theme-'+x[0])===id);return `<div class="card" style="background:linear-gradient(145deg,${t[4]},${t[3]});border-color:${t[7]}66"><strong style="color:${t[7]}">${name}</strong><div style="height:35px;border-radius:9px;margin:9px 0;background:radial-gradient(${t[6]} 1.5px,transparent 1.5px),${t[5]};background-size:14px 14px"></div><div class="muted">${price?price.toLocaleString('fa-IR')+' سکه':'رایگان'}</div><button class="smallbtn" onclick="buyTheme('${id}',${price})">${data.theme===id?'انتخاب‌شده':data.ownedThemes.includes(id)?'انتخاب':'خرید / انتخاب'}</button></div>`}).join('')}</div><h3>➡️ مدل فلش‌ها (${skins.length} مدل)</h3><div class="skins">${skins.map((s,i)=>`<div class="card"><strong>${s.name}</strong><div class="swatches">${s.colors.map(c=>`<i class="swatch" style="background:${c};box-shadow:0 0 9px ${c}"></i>`).join('')}</div><div class="muted">${i===0?'رایگان':(i*450+700).toLocaleString('fa-IR')+' سکه'}</div><button class="smallbtn" onclick="buySkin(${i})">${data.arrowSkin===i?'انتخاب‌شده':data.ownedSkins.includes(i)?'انتخاب':'خرید / انتخاب'}</button></div>`).join('')}</div>`}
 if(type==='win'){title='مرحله با موفقیت تمام شد!';html=`<div class="winicon">🏆</div><p style="text-align:center;font-weight:800">آفرین! همه فلش‌ها خارج شدند.</p><div style="margin:18px auto;padding:15px 18px;max-width:300px;text-align:center;border:1px solid #ffd47766;border-radius:16px;background:linear-gradient(120deg,#ffd47722,#f4b94f12)"><div class="muted">سکه جایزه این مرحله</div><div style="font-size:30px;font-weight:900;color:#ffd477;margin-top:5px">+ ${lastReward.toLocaleString('fa-IR')} 🪙</div></div><p class="muted" style="text-align:center">این مقدار به موجودی سکه‌هایت اضافه شد.</p><button class="primary" style="width:100%;margin-top:12px" onclick="closeModal();startGame(Math.min(1000,activeLevel+1))">مرحله بعدی　➜</button><button class="secondary" style="width:100%;margin-top:9px" onclick="closeModal();goHome()">بازگشت به خانه</button>`}
 openCustom(title,html)}function openCustom(t,h){$('modalTitle').textContent=t;$('modalBody').innerHTML=h;$('modalbg').classList.add('show')}function closeModal(){$('modalbg').classList.remove('show')}
@@ -393,3 +423,5 @@ function buySkin(i){let price=i===0?0:i*450+700;if(!data.ownedSkins.includes(i))
 // Apply saved look
 if(!Number.isFinite(+data.volume))data.volume=65;if(!data.soundPack)data.soundPack='arcade';applyTheme(data.theme||'default');updateCoins();
 </script></body></html>
+
+
