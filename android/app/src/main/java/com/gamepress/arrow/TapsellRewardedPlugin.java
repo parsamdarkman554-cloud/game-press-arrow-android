@@ -1,19 +1,28 @@
 package com.gamepress.arrow;
 
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
 import androidx.annotation.NonNull;
+
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+
 import ir.tapsell.mediation.Tapsell;
 import ir.tapsell.mediation.ad.AdStateListener;
 import ir.tapsell.mediation.ad.request.RequestResultListener;
 import ir.tapsell.mediation.ad.show.AdShowCompletionState;
+
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name = "TapsellRewarded")
 public class TapsellRewardedPlugin extends Plugin {
+
+    private static final String TAG = "TapsellRewarded";
 
     @PluginMethod
     public void requestAd(PluginCall call) {
@@ -49,27 +58,40 @@ public class TapsellRewardedPlugin extends Plugin {
         }
 
         AtomicBoolean completed = new AtomicBoolean(false);
+        Handler handler = new Handler(Looper.getMainLooper());
 
         Tapsell.showRewardedAd(adId, getActivity(),
             new AdStateListener.Rewarded() {
 
                 @Override
                 public void onAdClosed(@NonNull AdShowCompletionState state) {
-                    if (completed.compareAndSet(false, true)) {
-                        JSObject result = new JSObject();
-                        result.put("rewarded", false);
-                        call.resolve(result);
-                    }
+                    Log.d(TAG, "onAdClosed received");
+
+                    handler.postDelayed(() -> {
+                        if (completed.compareAndSet(false, true)) {
+                            Log.d(TAG, "Closed without reward confirmation");
+
+                            JSObject result = new JSObject();
+                            result.put("rewarded", false);
+                            call.resolve(result);
+                        }
+                    }, 2000);
                 }
 
                 @Override
-                public void onAdImpression() {}
+                public void onAdImpression() {
+                    Log.d(TAG, "onAdImpression received");
+                }
 
                 @Override
-                public void onAdClicked() {}
+                public void onAdClicked() {
+                    Log.d(TAG, "onAdClicked received");
+                }
 
                 @Override
                 public void onRewarded() {
+                    Log.d(TAG, "onRewarded received");
+
                     if (completed.compareAndSet(false, true)) {
                         JSObject result = new JSObject();
                         result.put("rewarded", true);
@@ -79,6 +101,8 @@ public class TapsellRewardedPlugin extends Plugin {
 
                 @Override
                 public void onAdFailed(@NonNull String message) {
+                    Log.e(TAG, "onAdFailed: " + message);
+
                     if (completed.compareAndSet(false, true)) {
                         call.reject(message);
                     }
