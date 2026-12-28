@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101326"><title>GAME PRESS ARROW</title>
@@ -23,7 +23,7 @@
 <div class="home-actions"><button class="primary" onclick="startGame()">▶　شروع بازی</button><button class="secondary" onclick="openLevels()">▦　انتخاب مرحله</button></div><div class="home-extra"><button onclick="openMultiplayer('random')">🌐　بازی آنلاین</button><button onclick="openMultiplayer('friend')">👥　بازی با دوستان</button></div>
 <footer class="home-bottom"><button class="secondary" onclick="openModal('shop')">☰　منو و فروشگاه</button><div class="gamebrand">GAME PRESS <span>✦</span></div></footer></section>
 <section id="game" class="screen"><header class="topbar"><button class="iconbtn" onclick="goHome()">⌂　خانه</button><div class="coinbox"><span id="coinGame">500</span> 🪙 <button class="plus" onclick="openModal('coins')">+</button></div></header>
-<div class="gamehead"><div class="levelpill">مرحله <b id="gameLevel">1</b> / 1000</div><div class="hearts" id="hearts">❤️❤️❤️</div></div><div class="game-title">فلش‌هایی را انتخاب کن که مسیر خروجشان آزاد است</div><div id="friendRacePanel" style="display:none;width:min(100%,590px);margin:0 auto 10px;padding:11px 14px;border:1px solid #a78bfa66;border-radius:14px;background:#ffffff0b"><div style="display:flex;justify-content:space-between;gap:8px"><b>👥 مسابقه دوستان</b><b id="friendOpponentProgressText">۰٪</b></div><div class="progress"><i id="friendOpponentProgressBar"></i></div><div class="muted" id="friendRaceStatus" style="text-align:center;margin-top:5px">در حال اتصال...</div></div><div id="botRacePanel" style="display:none;width:min(100%,590px);margin:0 auto 10px;padding:11px 14px;border:1px solid #71e4e855;border-radius:14px;background:#ffffff0b"><div style="display:flex;justify-content:space-between;gap:8px"><b>🤖 ربات حریف</b><b id="botProgressText">۰٪</b></div><div class="progress"><i id="botProgressBar"></i></div><div class="muted" style="text-align:center;margin-top:5px">هرکس زودتر همه فلش‌ها را آزاد کند برنده است.</div></div><div class="board-wrap"><div class="board" id="board"><svg id="arrows" viewBox="0 0 800 800" aria-label="صفحه بازی"></svg></div></div><div class="progress"><i id="progressBar"></i></div><div class="bottom-actions"><button class="hintbtn" onclick="useHint()">💡 راهنمایی　(۱۰۰ 🪙)</button><button class="backbtn" onclick="resetStage()">↻　شروع دوباره</button></div></section>
+<div class="gamehead"><div class="levelpill">مرحله <b id="gameLevel">1</b> / 1000</div><div class="hearts" id="hearts">❤️❤️❤️</div></div><button id="extraLifeBtn" onclick="watchExtraLifeAd()" style="display:block;margin:0 auto 12px;padding:9px 22px;border-radius:14px;background:linear-gradient(110deg,#ff8ca8,#ff547d);color:#fff;font-weight:900;box-shadow:0 5px 18px #ff547d44">❤️ جان اضافی با تماشای تبلیغ</button><div class="game-title">فلش‌هایی را انتخاب کن که مسیر خروجشان آزاد است</div><div id="friendRacePanel" style="display:none;width:min(100%,590px);margin:0 auto 10px;padding:11px 14px;border:1px solid #a78bfa66;border-radius:14px;background:#ffffff0b"><div style="display:flex;justify-content:space-between;gap:8px"><b>👥 مسابقه دوستان</b><b id="friendOpponentProgressText">۰٪</b></div><div class="progress"><i id="friendOpponentProgressBar"></i></div><div class="muted" id="friendRaceStatus" style="text-align:center;margin-top:5px">در حال اتصال...</div></div><div id="botRacePanel" style="display:none;width:min(100%,590px);margin:0 auto 10px;padding:11px 14px;border:1px solid #71e4e855;border-radius:14px;background:#ffffff0b"><div style="display:flex;justify-content:space-between;gap:8px"><b>🤖 ربات حریف</b><b id="botProgressText">۰٪</b></div><div class="progress"><i id="botProgressBar"></i></div><div class="muted" style="text-align:center;margin-top:5px">هرکس زودتر همه فلش‌ها را آزاد کند برنده است.</div></div><div class="board-wrap"><div class="board" id="board"><svg id="arrows" viewBox="0 0 800 800" aria-label="صفحه بازی"></svg></div></div><div class="progress"><i id="progressBar"></i></div><div class="bottom-actions"><button class="hintbtn" onclick="useHint()">💡 راهنمایی　(۱۰۰ 🪙)</button><button class="backbtn" onclick="resetStage()">↻　شروع دوباره</button></div></section>
 <section id="multiplayer" class="screen">
 <header class="topbar"><button class="iconbtn" onclick="goHome()">⌂　خانه</button><div class="levelpill">⚔️ رقابت دونفره</div><div class="coinbox"><span id="coinMulti">500</span> 🪙</div></header>
 <div class="game-title" id="multiTitle">بازی آنلاین</div>
@@ -117,7 +117,7 @@ function draw(){let svg=$('arrows');svg.innerHTML='';const ns='http://www.w3.org
  }
 }
 
-function renderHearts(){$('hearts').innerHTML=[0,1,2].map(i=>`<span class="heart ${i>=hearts?'off':''}">❤️</span>`).join('')}
+function renderHearts(){$('hearts').innerHTML=Array.from({length:Math.max(3,hearts)},(_,i)=>`<span class="heart ${i>=hearts?'off':''}">❤️</span>`).join('')}
 
 let botMatchActive=false,botProgress=0,botTimer=null,botModeCurrent=false,searchCountdownTimer=null,searchStarted=false,botDifficultyIndex=0,botStake=100,friendRoomPoll=null,friendRoomId=null,friendSocket=null,friendMatchActive=false,friendMatchSeed=0,friendMatchLevel=1,friendMatchFinished=false,friendReadyPlayers=[],friendLastProgressSent=-1;
 function stopBotMatch(){if(botTimer){clearInterval(botTimer);botTimer=null}botMatchActive=false}
@@ -189,7 +189,7 @@ function searchOnlineThenBot(){
 function startGame(level=data.level,botMode=false,difficulty=0){friendMatchActive=false;$('friendRacePanel').style.display='none';if(!botMode)stopBotMatch();botModeCurrent=botMode;$('botRacePanel').style.display=botMode?'block':'none';if(data.sound)startMusic();activeLevel=Math.max(1,Math.min(1000,level));hearts=3;stage=makeStage(activeLevel,botMode?difficulty:0);remaining=stage.length;$('gameLevel').textContent=activeLevel.toLocaleString('fa-IR');renderHearts();draw();progress();showScreen('game');if(botMode){botMatchActive=true;botTimer=setInterval(updateBotProgress,850)}if(!stage.length)toast('این مرحله آماده‌سازی شد، دوباره شروع کن.');}
 function progress(){$('progressBar').style.width=(stage.length?(stage.filter(a=>!a.alive).length/stage.length)*100:100)+'%';if(friendMatchActive)updateFriendProgress()}
 function tapArrow(a){
- if(!a.alive||a.leaving|| (botModeCurrent&&botProgress>=100))return;
+ if(hearts<=0||!a.alive||a.leaving|| (botModeCurrent&&botProgress>=100))return;
  if(hasExit(a)){
   // خروج فلش بدون انیمیشن: حذف فوری برای جلوگیری از باگ و ناهماهنگی مسیرها
   a.alive=false;
@@ -201,7 +201,13 @@ function tapArrow(a){
  }else{
   $('board').classList.remove('shake');void $('board').offsetWidth;$('board').classList.add('shake');
   hearts--;sound('bad');renderHearts();
-  if(hearts<=0){if(friendMatchActive){hearts=1;renderHearts();toast('قلب‌ها تمام شد، مسابقه ادامه دارد.')}else setTimeout(()=>{toast('این مرحله را از دست دادی!');startGame(activeLevel,botModeCurrent)},450)}
+  if(hearts<=0){
+   if(friendMatchActive){
+    hearts=1;renderHearts();toast('قلب‌ها تمام شد، مسابقه ادامه دارد.')
+   }else{
+    openCustom('جان‌ها تمام شد!',`<div class="winicon">💔</div><p class="muted" style="text-align:center">برای ادامه همین مرحله، یک تبلیغ تماشا کن و یک جان اضافی بگیر.</p><button class="primary" style="width:100%;background:linear-gradient(110deg,#ff8ca8,#ff547d);color:white" onclick="watchExtraLifeAd()">❤️ تماشای تبلیغ و دریافت جان</button><button class="secondary" style="width:100%;margin-top:10px" onclick="closeModal();startGame(activeLevel,botModeCurrent)">↻ شروع دوباره مرحله</button>`)
+   }
+  }
   else toast('مسیر این فلش بسته است! یک قلب کم شد.')
  }
 }
@@ -411,6 +417,36 @@ async function watchTapsellReward(){
   toast('تبلیغ فعلاً در دسترس نیست. دوباره تلاش کن.');
  }finally{
   tapsellBusy=false;
+ }
+}
+async function watchExtraLifeAd(){
+ if(tapsellBusy)return;
+ if(!TapsellRewarded||!window.Capacitor?.isNativePlatform?.()){
+  toast('تبلیغ فقط در نسخه اندروید قابل اجراست.');
+  return;
+ }
+ tapsellBusy=true;
+ const btn=$('extraLifeBtn');
+ if(btn)btn.disabled=true;
+ toast('در حال دریافت تبلیغ جان اضافی...');
+ try{
+  const ad=await TapsellRewarded.requestAd({zoneId:'6b326e859ad10c590cd59774'});
+  if(!ad||!ad.adId)throw new Error('تبلیغی دریافت نشد');
+  const result=await TapsellRewarded.showAd({adId:ad.adId});
+  if(result&&result.rewarded===true){
+   hearts++;
+   renderHearts();
+   closeModal();
+   toast('یک جان اضافی دریافت کردی! ❤️');
+  }else{
+   toast('تبلیغ کامل نشد؛ جانی دریافت نکردی.');
+  }
+ }catch(error){
+  console.error('Extra life Tapsell error:',error);
+  toast('تبلیغ جان اضافی فعلاً در دسترس نیست.');
+ }finally{
+  tapsellBusy=false;
+  if(btn)btn.disabled=false;
  }
 }
 function openModal(type){let title='',html='';if(type==='settings'){title='تنظیمات';html=`<div class="row"><span>صدای بازی</span><button class="smallbtn ${data.sound?'active':''}" onclick="data.sound=!data.sound;persist();if(data.sound){startMusic()}else{stopMusic();updateAudioVolume()}openModal('settings')">${data.sound?'روشن':'خاموش'}</button></div><div class="row"><span>سبک موسیقی پس‌زمینه</span><select class="settingselect" onchange="data.soundPack=this.value;persist();startMusic();sound('preview')">${soundPacks.map(([id,name])=>`<option value="${id}" ${data.soundPack===id?'selected':''}>${name}</option>`).join('')}</select></div><div class="row"><span>میزان صدا　<b id="volLabel">${data.volume}%</b></span><input aria-label="میزان صدا" type="range" min="0" max="100" value="${data.volume}" oninput="data.volume=+this.value;$('volLabel').textContent=this.value+'%';persist();updateAudioVolume()" style="width:48%"></div><button class="smallbtn" style="width:100%;margin:8px 0 14px" onclick="startMusic();sound('preview')">▶ پخش موسیقی و صدای آزمایشی</button><button class="smallbtn" style="width:100%;margin:0 0 12px" onclick="stopMusic();toast('موسیقی متوقف شد')">■ توقف موسیقی</button><h3 style="margin:18px 0 8px">👤 حساب کاربری</h3><p class="muted">شناسه مخصوص این حساب روی همین دستگاه ساخته شده است. برای اتصال واقعی بین دستگاه‌ها باید حساب به سرور بازی متصل شود.</p><div class="account-id" id="accountIdText">${data.playerId}</div><button class="smallbtn" style="width:100%;margin:8px 0" onclick="copyPlayerId()">📋 کپی شناسه حساب</button><div class="row"><span>اتصال به دوست با شناسه</span></div><input id="friendIdInput" class="settingselect" placeholder="مثلاً GP-A1B2C3D4" style="width:100%;direction:ltr;text-align:center"><button class="smallbtn" style="width:100%;margin:8px 0 14px" onclick="connectFriend()">دعوت / اتصال به دوست</button><div class="row"><span>شناسه شما</span><b style="direction:ltr">${data.playerId}</b></div><div class="row"><span>سرعت حرکت فلش‌ها</span><select class="settingselect" onchange="data.speed=+this.value;persist()"><option value="0.7" ${data.speed==.7?'selected':''}>آرام</option><option value="1" ${data.speed==1?'selected':''}>معمولی</option><option value="1.4" ${data.speed==1.4?'selected':''}>سریع</option></select></div><p class="muted">موسیقی‌ها به‌صورت ملودی‌های بی‌کلام ساخته‌شده داخل بازی پخش می‌شوند و به فایل یا اینترنت نیاز ندارند. برای شروع پخش، دکمه پخش را بزن؛ با تغییر سبک، موسیقی همان سبک اجرا می‌شود.</p>`}
