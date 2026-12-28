@@ -23,3 +23,8 @@
 # Prevent R8 from removing WorkManager generated database
 -keep class androidx.work.impl.WorkDatabase_Impl { *; }
 -keep class androidx.work.impl.WorkDatabase_Impl$* { *; }
+
+# Keep Glide OkHttp module for Tapsell reflection
+-keep public class com.bumptech.glide.integration.okhttp3.OkHttpGlideModule {
+    public <init>();
+}
