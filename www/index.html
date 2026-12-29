@@ -16,7 +16,22 @@
 .mp-status{width:min(100%,650px);margin:0 auto 12px;text-align:center;padding:13px;border-radius:14px;background:#ffffff0c;border:1px solid #ffffff18}
 .account-id{direction:ltr;text-align:center;letter-spacing:2px;font-weight:900;color:var(--gold);font-size:20px;padding:13px;background:#090e20;border-radius:12px;border:1px dashed #ffd47766}
 @media(max-width:560px){.multiplayer-layout{gap:7px}.mp-panel{padding:7px}.mp-panel h3{font-size:12px}.mp-board{border-radius:9px}.app{padding:12px 10px 20px}}
-</style></head>
+svg#arrows,
+svg#arrows *,
+.arrow-group,
+.arrow-group *{
+ -webkit-tap-highlight-color:transparent!important;
+ -webkit-user-select:none!important;
+ user-select:none!important;
+ outline:none!important;
+}
+svg#arrows{
+ touch-action:manipulation;
+}
+svg#arrows *:focus,
+svg#arrows *:focus-visible{
+ outline:none!important;
+}</style></head>
 <body><main class="app" id="app">
 <section id="home" class="screen active"><header class="topbar"><button class="iconbtn" onclick="openModal('settings')">⚙️ تنظیمات</button><div class="coinbox"><span id="coinHome">500</span> 🪙 <button class="plus" onclick="openModal('coins')">+</button></div></header>
 <div class="brand"><div class="brandmark">GAME PRESS<br>ARROW</div><div class="subtitle">THINK • CLEAR • ESCAPE</div><button class="levelpill" onclick="openLevels()">مرحله <b id="homeLevel">1</b>　⌄</button></div>
@@ -210,29 +225,30 @@ function tapArrow(a){
   const last=points.length-1;
   const [ex,ey]=points[last];
   const dx=a.dx,dy=a.dy;
-  const duration=700;
-  const stagger=14;
-  const total=duration+last*stagger;
+  const duration=430;
+  const distance=1250;
   const start=performance.now();
   const paths=Array.from(group.querySelectorAll('path'));
+
+  const behind=[0];
+  for(let i=last-1;i>=0;i--){
+   const next=points[i+1],current=points[i];
+   behind.unshift(behind[0]+Math.hypot(next[0]-current[0],next[1]-current[1]));
+  }
 
   function animateArrow(now){
    if(!group.isConnected||!a.alive)return;
 
-   const elapsed=Math.min(total,now-start);
+   const t=Math.min(1,(now-start)/duration);
+   const eased=1-Math.pow(1-t,3);
+   const travel=distance*eased;
+
    const coords=points.map(([ox,oy],i)=>{
-    const delay=(last-i)*stagger;
-    const t=Math.max(0,Math.min(1,(elapsed-delay)/duration));
-    const eased=1-Math.pow(1-t,3);
-
-    const travel=1000*eased;
-    const behind=(last-i)*40;
-    const tx=ex+dx*(travel-behind);
-    const ty=ey+dy*(travel-behind);
-
+    const targetX=ex+dx*(travel-behind[i]);
+    const targetY=ey+dy*(travel-behind[i]);
     return [
-     ox+(tx-ox)*eased,
-     oy+(ty-oy)*eased
+     ox+(targetX-ox)*eased,
+     oy+(targetY-oy)*eased
     ];
    });
 
@@ -242,10 +258,7 @@ function tapArrow(a){
 
    paths.forEach(path=>path.setAttribute('d',d));
 
-   const fade=Math.max(0,Math.min(1,(elapsed-(total-180))/180));
-   group.style.opacity=String(1-fade);
-
-   if(elapsed<total){
+   if(t<1){
     requestAnimationFrame(animateArrow);
    }else{
     group.remove();
