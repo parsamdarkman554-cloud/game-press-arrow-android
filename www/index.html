@@ -225,31 +225,30 @@ function tapArrow(a){
   const last=points.length-1;
   const [ex,ey]=points[last];
   const dx=a.dx,dy=a.dy;
-  const duration=430;
   const distance=1250;
-  const start=performance.now();
+  const speed=3;
   const paths=Array.from(group.querySelectorAll('path'));
 
-  const behind=[0];
+  const behind=Array(last+1).fill(0);
   for(let i=last-1;i>=0;i--){
-   const next=points[i+1],current=points[i];
-   behind.unshift(behind[0]+Math.hypot(next[0]-current[0],next[1]-current[1]));
+   const p1=points[i],p2=points[i+1];
+   behind[i]=behind[i+1]+Math.hypot(p2[0]-p1[0],p2[1]-p1[1]);
   }
+
+  const maxBehind=behind[0];
+  const totalTravel=distance+maxBehind;
+  const duration=totalTravel/speed;
+  const start=performance.now();
 
   function animateArrow(now){
    if(!group.isConnected||!a.alive)return;
 
    const t=Math.min(1,(now-start)/duration);
-   const eased=1-Math.pow(1-t,3);
-   const travel=distance*eased;
+   const travel=totalTravel*(1-Math.pow(1-t,3));
 
    const coords=points.map(([ox,oy],i)=>{
-    const targetX=ex+dx*(travel-behind[i]);
-    const targetY=ey+dy*(travel-behind[i]);
-    return [
-     ox+(targetX-ox)*eased,
-     oy+(targetY-oy)*eased
-    ];
+    const moved=Math.max(0,Math.min(distance,travel-behind[i]));
+    return [ox+dx*moved,oy+dy*moved];
    });
 
    const d=coords.map(([x,y],i)=>
