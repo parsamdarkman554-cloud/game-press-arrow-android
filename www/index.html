@@ -190,22 +190,62 @@ function startGame(level=data.level,botMode=false,difficulty=0){friendMatchActiv
 function progress(){$('progressBar').style.width=(stage.length?(stage.filter(a=>!a.alive).length/stage.length)*100:100)+'%';if(friendMatchActive)updateFriendProgress()}
 function tapArrow(a){
  if(hearts<=0||!a.alive||a.leaving||
-(botModeCurrent&&botProgress>=100))return;
+ (botModeCurrent&&botProgress>=100))return;
+
  if(hasExit(a)){
   const svg=$('arrows');
-  const group=Array.from(svg.querySelectorAll('.arrow-group')).find(g=>g.getAttribute('data-arrow-id')==String(a.id));
-  if(!group){a.alive=false;remaining--;progress();draw();if(remaining===0)setTimeout(winStage,120);return}
+  const group=Array.from(svg.querySelectorAll('.arrow-group'))
+   .find(g=>g.getAttribute('data-arrow-id')==String(a.id));
+
+  if(!group){
+   a.alive=false;remaining--;progress();draw();
+   if(remaining===0)setTimeout(winStage,120);
+   return;
+  }
+
   a.leaving=true;
   sound('good');
-  const duration=450;
+
+  const points=a.path.map(([x,y])=>[20+x*40,20+y*40]);
+  const last=points.length-1;
+  const [ex,ey]=points[last];
+  const dx=a.dx,dy=a.dy;
+  const duration=700;
+  const stagger=14;
+  const total=duration+last*stagger;
   const start=performance.now();
+  const paths=Array.from(group.querySelectorAll('path'));
+
   function animateArrow(now){
    if(!group.isConnected||!a.alive)return;
-   const t=Math.min(1,(now-start)/duration);
-   const eased=1-Math.pow(1-t,3);
-   group.setAttribute('transform','translate('+(a.dx*900*eased)+' '+(a.dy*900*eased)+')');
-   group.style.opacity=String(1-Math.max(0,(t-0.72)/0.28));
-   if(t<1){
+
+   const elapsed=Math.min(total,now-start);
+   const coords=points.map(([ox,oy],i)=>{
+    const delay=(last-i)*stagger;
+    const t=Math.max(0,Math.min(1,(elapsed-delay)/duration));
+    const eased=1-Math.pow(1-t,3);
+
+    const travel=1000*eased;
+    const behind=(last-i)*40;
+    const tx=ex+dx*(travel-behind);
+    const ty=ey+dy*(travel-behind);
+
+    return [
+     ox+(tx-ox)*eased,
+     oy+(ty-oy)*eased
+    ];
+   });
+
+   const d=coords.map(([x,y],i)=>
+    (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)
+   ).join(' ');
+
+   paths.forEach(path=>path.setAttribute('d',d));
+
+   const fade=Math.max(0,Math.min(1,(elapsed-(total-180))/180));
+   group.style.opacity=String(1-fade);
+
+   if(elapsed<total){
     requestAnimationFrame(animateArrow);
    }else{
     group.remove();
@@ -216,18 +256,25 @@ function tapArrow(a){
     if(remaining===0)setTimeout(winStage,120);
    }
   }
+
   requestAnimationFrame(animateArrow);
+
  }else{
-  $('board').classList.remove('shake');void $('board').offsetWidth;$('board').classList.add('shake');
+  $('board').classList.remove('shake');
+  void $('board').offsetWidth;
+  $('board').classList.add('shake');
   hearts--;sound('bad');renderHearts();
+
   if(hearts<=0){
    if(friendMatchActive){
-    hearts=1;renderHearts();toast('قلب‌ها تمام شد، مسابقه ادامه دارد.')
+    hearts=1;renderHearts();
+    toast('قلب‌ها تمام شد، مسابقه ادامه دارد.')
    }else{
     openCustom('جان‌ها تمام شد!',`<div class="winicon">💔</div><p class="muted" style="text-align:center">برای ادامه همین مرحله، یک تبلیغ تماشا کن و یک جان اضافی بگیر.</p><button class="primary" style="width:100%;background:linear-gradient(110deg,#ff8ca8,#ff547d);color:white" onclick="watchExtraLifeAd()">❤️ تماشای تبلیغ و دریافت جان</button><button class="secondary" style="width:100%;margin-top:10px" onclick="closeModal();startGame(activeLevel,botModeCurrent)">↻ شروع دوباره مرحله</button>`)
    }
+  }else{
+   toast('مسیر این فلش بسته است! یک قلب کم شد.')
   }
-  else toast('مسیر این فلش بسته است! یک قلب کم شد.')
  }
 }function winStage(){
  if(friendMatchActive){sendFriendMessage('game_finished',{});$('friendRaceStatus').textContent='همه فلش‌ها را آزاد کردی! منتظر ثبت نتیجه...';return}
