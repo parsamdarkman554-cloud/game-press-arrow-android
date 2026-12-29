@@ -112,7 +112,7 @@ function makeStage(level,difficulty=0){
 function hasExit(a){let [ex,ey]=a.path[a.path.length-1];for(let q=1;q<=20;q++){let x=ex+a.dx*q,y=ey+a.dy*q;if(x<0||x>=20||y<0||y>=20)return true;if(stage.some(b=>b.alive&&b.id!==a.id&&b.path.some(([cx,cy])=>cx===x&&cy===y)))return false}return true}
 function draw(){let svg=$('arrows');svg.innerHTML='';const ns='http://www.w3.org/2000/svg';let defs=document.createElementNS(ns,'defs');svg.appendChild(defs);
  for(let a of stage){if(!a.alive)continue;let d=a.path.map(([x,y],i)=>(i?'L':'M')+(20+x*40)+' '+(20+y*40)).join(' ');let marker=document.createElementNS(ns,'marker');marker.setAttribute('id','head'+a.id);marker.setAttribute('markerWidth','30');marker.setAttribute('markerHeight','30');marker.setAttribute('refX','26');marker.setAttribute('refY','15');marker.setAttribute('orient','auto');marker.setAttribute('markerUnits','userSpaceOnUse');marker.setAttribute('viewBox','0 0 30 30');let tip=document.createElementNS(ns,'path');tip.setAttribute('d','M1,1 L29,15 L1,29 L7,15 Z');tip.setAttribute('fill',a.color);tip.setAttribute('stroke','#ffffff');tip.setAttribute('stroke-width','1.5');tip.setAttribute('stroke-linejoin','round');marker.appendChild(tip);defs.appendChild(marker);
-  let group=document.createElementNS(ns,'g');group.setAttribute('class','arrow-group');group.style.cursor='pointer';let hit=document.createElementNS(ns,'path');hit.setAttribute('d',d);hit.setAttribute('class','arrow-hit');hit.addEventListener('click',()=>tapArrow(a));group.appendChild(hit);
+  let group=document.createElementNS(ns,'g');group.setAttribute('class','arrow-group');group.setAttribute('data-arrow-id',a.id);group.style.cursor='pointer';let hit=document.createElementNS(ns,'path');hit.setAttribute('d',d);hit.setAttribute('class','arrow-hit');hit.addEventListener('click',()=>tapArrow(a));group.appendChild(hit);
   let line=document.createElementNS(ns,'path');line.setAttribute('d',d);line.setAttribute('stroke',a.color);line.setAttribute('class','arrow');line.setAttribute('marker-end','url(#head'+a.id+')');line.addEventListener('click',()=>tapArrow(a));if(a.hint){let glow=document.createElementNS(ns,'path');glow.setAttribute('d',d);glow.setAttribute('fill','none');glow.setAttribute('stroke','#ffd477');glow.setAttribute('stroke-width','25');glow.setAttribute('stroke-linecap','round');glow.setAttribute('opacity','0.9');glow.style.filter='drop-shadow(0 0 9px #fff) drop-shadow(0 0 18px #ffc94d)';glow.style.pointerEvents='none';group.appendChild(glow);line.setAttribute('stroke-width','11');line.style.filter='drop-shadow(0 0 8px #fff) drop-shadow(0 0 18px #ffd477)'}group.appendChild(line);svg.appendChild(group);
  }
 }
@@ -189,15 +189,34 @@ function searchOnlineThenBot(){
 function startGame(level=data.level,botMode=false,difficulty=0){friendMatchActive=false;$('friendRacePanel').style.display='none';if(!botMode)stopBotMatch();botModeCurrent=botMode;$('botRacePanel').style.display=botMode?'block':'none';if(data.sound)startMusic();activeLevel=Math.max(1,Math.min(1000,level));hearts=3;stage=makeStage(activeLevel,botMode?difficulty:0);remaining=stage.length;$('gameLevel').textContent=activeLevel.toLocaleString('fa-IR');renderHearts();draw();progress();showScreen('game');if(botMode){botMatchActive=true;botTimer=setInterval(updateBotProgress,850)}if(!stage.length)toast('این مرحله آماده‌سازی شد، دوباره شروع کن.');}
 function progress(){$('progressBar').style.width=(stage.length?(stage.filter(a=>!a.alive).length/stage.length)*100:100)+'%';if(friendMatchActive)updateFriendProgress()}
 function tapArrow(a){
- if(hearts<=0||!a.alive||a.leaving|| (botModeCurrent&&botProgress>=100))return;
+ if(hearts<=0||!a.alive||a.leaving||
+(botModeCurrent&&botProgress>=100))return;
  if(hasExit(a)){
-  // خروج فلش بدون انیمیشن: حذف فوری برای جلوگیری از باگ و ناهماهنگی مسیرها
-  a.alive=false;
+  const svg=$('arrows');
+  const group=Array.from(svg.querySelectorAll('.arrow-group')).find(g=>g.getAttribute('data-arrow-id')==String(a.id));
+  if(!group){a.alive=false;remaining--;progress();draw();if(remaining===0)setTimeout(winStage,120);return}
+  a.leaving=true;
   sound('good');
-  remaining--;
-  progress();
-  draw();
-  if(remaining===0)setTimeout(winStage,120);
+  const duration=450;
+  const start=performance.now();
+  function animateArrow(now){
+   if(!group.isConnected||!a.alive)return;
+   const t=Math.min(1,(now-start)/duration);
+   const eased=1-Math.pow(1-t,3);
+   group.setAttribute('transform','translate('+(a.dx*900*eased)+' '+(a.dy*900*eased)+')');
+   group.style.opacity=String(1-Math.max(0,(t-0.72)/0.28));
+   if(t<1){
+    requestAnimationFrame(animateArrow);
+   }else{
+    group.remove();
+    a.alive=false;
+    a.leaving=false;
+    remaining--;
+    progress();
+    if(remaining===0)setTimeout(winStage,120);
+   }
+  }
+  requestAnimationFrame(animateArrow);
  }else{
   $('board').classList.remove('shake');void $('board').offsetWidth;$('board').classList.add('shake');
   hearts--;sound('bad');renderHearts();
@@ -210,8 +229,7 @@ function tapArrow(a){
   }
   else toast('مسیر این فلش بسته است! یک قلب کم شد.')
  }
-}
-function winStage(){
+}function winStage(){
  if(friendMatchActive){sendFriendMessage('game_finished',{});$('friendRaceStatus').textContent='همه فلش‌ها را آزاد کردی! منتظر ثبت نتیجه...';return}
  if(botModeCurrent){stopBotMatch();lastReward=botStake}else{lastReward=Math.min(30+Math.floor(activeLevel/10),150)}
  sound('win');data.coins+=lastReward;if(activeLevel>=data.unlocked){data.unlocked=Math.min(1000,activeLevel+1);data.level=data.unlocked}persist();openModal('win')
