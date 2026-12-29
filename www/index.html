@@ -226,7 +226,7 @@ function tapArrow(a){
   const [ex,ey]=points[last];
   const dx=a.dx,dy=a.dy;
   const distance=1250;
-  const speed=3;
+  const speed=12;
   const paths=Array.from(group.querySelectorAll('path'));
 
   const behind=Array(last+1).fill(0);
@@ -244,7 +244,7 @@ function tapArrow(a){
    if(!group.isConnected||!a.alive)return;
 
    const t=Math.min(1,(now-start)/duration);
-   const travel=totalTravel*(1-Math.pow(1-t,3));
+   const travel=totalTravel*t;
 
    const coords=points.map(([ox,oy],i)=>{
     const moved=Math.max(0,Math.min(distance,travel-behind[i]));
